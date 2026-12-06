@@ -19,6 +19,10 @@ aplikasi, menekan Home, atau membuka Recents.
 - Foreground service + notifikasi persisten dengan aksi **Stop**; WakeLock &
   WifiLock; penanganan rotasi, pergantian jaringan, dan penghentian proyeksi
   oleh sistem.
+- **Audio internal (opsional, default mati):** `AudioPlaybackCapture` (Android 10+)
+  direkam lewat consent yang sama dan dikirim sebagai PCM 24 kHz mono ke browser
+  lewat WebSocket `/audio`; viewer memakai Web Audio API. Tombol *Aktifkan Suara*
+  di viewer diperlukan karena browser melarang autoplay tanpa interaksi.
 - Halaman bantuan: panduan baterai per merek HP dan keterbatasan yang diketahui.
 
 ## Arsitektur singkat
@@ -61,5 +65,7 @@ tidak bisa diverifikasi dari emulator/web.
 
 - Video saja (audio ditunda ke roadmap).
 - Hanya LAN, HTTP tidak terenkripsi.
+- Audio internal hanya untuk aplikasi yang mengizinkan *playback capture*;
+  konten DRM/FLAG_SECURE tetap senyap. Perlu izin `RECORD_AUDIO`.
 - Layar mati menghentikan frame; konten `FLAG_SECURE` tampil hitam.
 - OEM agresif mungkin mematikan proses; aktifkan pengecualian baterai/autostart.

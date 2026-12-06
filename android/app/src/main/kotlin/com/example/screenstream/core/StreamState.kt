@@ -26,6 +26,8 @@ data class StreamState(
     val clients: Int = 0,
     val startedAtMs: Long? = null,
     val error: String? = null,
+    val audioEnabled: Boolean = false,
+    val audioClients: Int = 0,
 ) {
     fun toMap(): Map<String, Any?> = mapOf(
         "status" to status.value,
@@ -37,5 +39,7 @@ data class StreamState(
         "clients" to clients,
         "startedAtMs" to startedAtMs,
         "error" to error,
+        "audioEnabled" to audioEnabled,
+        "audioClients" to audioClients,
     )
 }

@@ -22,6 +22,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   int _quality = 65;
   bool _accessEnabled = true;
   bool _continueAfterTaskRemoved = false;
+  bool _audioEnabled = false;
   bool _initialized = false;
 
   @override
@@ -39,6 +40,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     _quality = config.jpegQuality;
     _accessEnabled = config.accessCodeEnabled;
     _continueAfterTaskRemoved = config.continueAfterTaskRemoved;
+    _audioEnabled = config.audioEnabled;
   }
 
   Future<void> _save(StreamConfig current, StreamState state) async {
@@ -60,6 +62,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       accessCodeEnabled: _accessEnabled,
       accessCode: code,
       continueAfterTaskRemoved: _continueAfterTaskRemoved,
+      audioEnabled: _audioEnabled,
     );
 
     final needsRestart = port != current.port || _maxLongSide != current.maxLongSide;
@@ -215,6 +218,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                           : null,
                     ),
                   ),
+                ),
+                SwitchListTile(
+                  title: const Text('Audio internal (eksperimental)'),
+                  subtitle: const Text(
+                    'Butuh Android 10+ & izin mikrofon. Audio aplikasi lain '
+                    'yang dilindungi DRM mungkin tetap senyap.',
+                  ),
+                  value: _audioEnabled,
+                  onChanged: (value) => setState(() => _audioEnabled = value),
                 ),
                 SwitchListTile(
                   title: const Text('Lanjut saat di-swipe dari Recents'),

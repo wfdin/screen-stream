@@ -12,6 +12,8 @@ data class StreamConfig(
     val accessCodeEnabled: Boolean = true,
     val accessCode: String = "482913",
     val continueAfterTaskRemoved: Boolean = false,
+    /** Audio internal (Android 10+); default mati. */
+    val audioEnabled: Boolean = false,
 ) {
     fun toBundle(): Bundle = Bundle().apply {
         putInt("port", port)
@@ -21,6 +23,7 @@ data class StreamConfig(
         putBoolean("accessCodeEnabled", accessCodeEnabled)
         putString("accessCode", accessCode)
         putBoolean("continueAfterTaskRemoved", continueAfterTaskRemoved)
+        putBoolean("audioEnabled", audioEnabled)
     }
 
     companion object {
@@ -34,6 +37,7 @@ data class StreamConfig(
                 accessCodeEnabled = bundle.getBoolean("accessCodeEnabled", true),
                 accessCode = bundle.getString("accessCode") ?: "482913",
                 continueAfterTaskRemoved = bundle.getBoolean("continueAfterTaskRemoved", false),
+                audioEnabled = bundle.getBoolean("audioEnabled", false),
             )
         }
     }

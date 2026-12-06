@@ -16,6 +16,8 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
 import android.util.Log
+import com.example.screenstream.capture.AudioBroadcaster
+import com.example.screenstream.capture.AudioCapturer
 import com.example.screenstream.capture.FrameBroadcaster
 import com.example.screenstream.capture.ScreenCapturer
 import com.example.screenstream.core.StreamConfig
@@ -33,6 +35,8 @@ class ScreenStreamService : Service() {
     private lateinit var handlerThread: HandlerThread
     private lateinit var handler: Handler
     private val broadcaster = FrameBroadcaster()
+    private val audioBroadcaster = AudioBroadcaster()
+    private var audioCapturer: AudioCapturer? = null
     private var capturer: ScreenCapturer? = null
     private var server: StreamServer? = null
     private var networkMonitor: NetworkMonitor? = null
@@ -41,6 +45,7 @@ class ScreenStreamService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
     private var config: StreamConfig = StreamConfig()
+    private var audioActive = false
     private var stopping = false
 
     override fun onCreate() {
@@ -48,6 +53,7 @@ class ScreenStreamService : Service() {
         handlerThread = HandlerThread("screen-stream-capture").apply { start() }
         handler = Handler(handlerThread.looper)
         capturer = ScreenCapturer(this, handler)
+        audioCapturer = AudioCapturer(this)
         server = StreamServer(this)
         networkMonitor = NetworkMonitor(this)
     }
@@ -114,6 +120,14 @@ class ScreenStreamService : Service() {
         projection?.registerCallback(callback, handler)
         acquireLocks()
 
+        audioActive = if (config.audioEnabled) {
+            val ok = audioCapturer!!.start(projection!!, audioBroadcaster)
+            if (!ok) Log.w(TAG, "audio tidak aktif: ${audioCapturer!!.error}")
+            ok
+        } else {
+            false
+        }
+
         val size: android.util.Size
         val actualPort: Int
         try {
@@ -123,7 +137,11 @@ class ScreenStreamService : Service() {
                 }
                 updateNotification(notificationText())
             }
-            actualPort = server!!.start(config, broadcaster) { StreamingStateHolder.get() }
+            actualPort = server!!.start(
+                config,
+                broadcaster,
+                audioBroadcaster,
+            ) { StreamingStateHolder.get() }
         } catch (e: Exception) {
             Log.e(TAG, "gagal mulai capture/server", e)
             fail("capture_or_server_failed: ${e.message}")
@@ -146,6 +164,8 @@ class ScreenStreamService : Service() {
                 fps = config.fps,
                 startedAtMs = System.currentTimeMillis(),
                 error = null,
+                audioEnabled = audioActive,
+                audioClients = audioBroadcaster.clientCount.get(),
             )
         }
         updateNotification(notificationText())
@@ -170,12 +190,26 @@ class ScreenStreamService : Service() {
         val state = StreamingStateHolder.get()
         if (state.status != StreamStatus.STREAMING) return
 
+        if (incoming.audioEnabled != config.audioEnabled) {
+            if (incoming.audioEnabled) {
+                val p = projection
+                audioActive = if (p != null) {
+                    audioCapturer?.start(p, audioBroadcaster) ?: false
+                } else {
+                    false
+                }
+            } else {
+                audioCapturer?.stop()
+                audioActive = false
+            }
+        }
         config = config.copy(
             fps = incoming.fps,
             jpegQuality = incoming.jpegQuality,
             accessCodeEnabled = incoming.accessCodeEnabled,
             accessCode = incoming.accessCode,
             continueAfterTaskRemoved = incoming.continueAfterTaskRemoved,
+            audioEnabled = incoming.audioEnabled,
         )
         capturer?.updateConfig(config)
         networkMonitor?.let {
@@ -183,7 +217,13 @@ class ScreenStreamService : Service() {
             it.tokenQuery = config.accessCode
             it.publish()
         }
-        StreamingStateHolder.update { it.copy(fps = config.fps, urls = networkMonitor?.buildUrls() ?: it.urls) }
+        StreamingStateHolder.update {
+            it.copy(
+                fps = config.fps,
+                urls = networkMonitor?.buildUrls() ?: it.urls,
+                audioEnabled = audioActive,
+            )
+        }
         updateNotification(notificationText())
         Log.d(TAG, "config diubah: fps=${config.fps} q=${config.jpegQuality}")
     }
@@ -225,6 +265,8 @@ class ScreenStreamService : Service() {
                         width = 0,
                         height = 0,
                         clients = 0,
+                        audioEnabled = false,
+                        audioClients = 0,
                     )
                 }
             }
@@ -265,6 +307,8 @@ class ScreenStreamService : Service() {
     @Synchronized
     private fun releaseResources() {
         capturer?.stop()
+        audioCapturer?.stop()
+        audioActive = false
         val callback = projectionCallback
         val p = projection
         if (callback != null && p != null) {

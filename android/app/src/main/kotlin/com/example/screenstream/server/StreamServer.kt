@@ -2,6 +2,7 @@ package com.example.screenstream.server
 
 import android.content.Context
 import android.util.Log
+import com.example.screenstream.capture.AudioBroadcaster
 import com.example.screenstream.capture.FrameBroadcaster
 import com.example.screenstream.core.StreamConfig
 import com.example.screenstream.core.StreamState
@@ -10,12 +11,19 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
+import io.ktor.server.application.install
 import io.ktor.server.application.call
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.request.header
 import io.ktor.server.response.header
+import io.ktor.server.websocket.WebSockets
+import io.ktor.server.websocket.webSocket
+import io.ktor.websocket.CloseReason
+import io.ktor.websocket.Frame
+import io.ktor.websocket.close
+import io.ktor.websocket.send
 import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondBytesWriter
 import io.ktor.server.response.respondText
@@ -46,6 +54,7 @@ class StreamServer(private val context: Context) {
     fun start(
         config: StreamConfig,
         broadcaster: FrameBroadcaster,
+        audioBroadcaster: AudioBroadcaster,
         stateProvider: () -> StreamState,
     ): Int {
         stop()
@@ -57,7 +66,8 @@ class StreamServer(private val context: Context) {
                 1024 + attempt
             }
             val candidateEngine = embeddedServer(CIO, host = HOST, port = candidate) {
-                configureRouting(broadcaster, stateProvider, config)
+                install(WebSockets)
+                configureRouting(broadcaster, audioBroadcaster, stateProvider, config)
             }
             try {
                 candidateEngine.start(wait = false)
@@ -110,6 +120,7 @@ class StreamServer(private val context: Context) {
 
     private fun Application.configureRouting(
         broadcaster: FrameBroadcaster,
+        audioBroadcaster: AudioBroadcaster,
         stateProvider: () -> StreamState,
         config: StreamConfig,
     ) {
@@ -168,7 +179,9 @@ class StreamServer(private val context: Context) {
                     append("\"clients\":").append(broadcaster.clientCount.get()).append(',')
                     append("\"uptimeMs\":").append(
                         state.startedAtMs?.let { System.currentTimeMillis() - it } ?: 0,
-                    )
+                    ).append(',')
+                    append("\"audioEnabled\":").append(state.audioEnabled).append(',')
+                    append("\"audioClients\":").append(audioBroadcaster.clientCount.get())
                     append('}')
                 }
                 call.response.header(HttpHeaders.CacheControl, "no-store")
@@ -229,6 +242,34 @@ class StreamServer(private val context: Context) {
                     Log.d(TAG, "client terputus")
                 }
             }
+
+            webSocket("/audio") {
+                if (!authorized(call, config)) {
+                    close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "401 Unauthorized"))
+                    return@webSocket
+                }
+                val clients = audioBroadcaster.clientCount.incrementAndGet()
+                if (clients > MAX_AUDIO_CLIENTS) {
+                    audioBroadcaster.clientCount.decrementAndGet()
+                    close(CloseReason(CloseReason.Codes.TRY_AGAIN_LATER, "Too many clients"))
+                    return@webSocket
+                }
+
+                Log.d(TAG, "audio client terhubung ($clients/${MAX_AUDIO_CLIENTS})")
+                try {
+                    send(
+                        Frame.Text(
+                            """{"sampleRate":24000,"channels":1,"bits":16}""",
+                        ),
+                    )
+                    audioBroadcaster.frames.collect { pcm ->
+                        send(Frame.Binary(true, pcm))
+                    }
+                } finally {
+                    audioBroadcaster.clientCount.decrementAndGet()
+                    Log.d(TAG, "audio client terputus")
+                }
+            }
         }
     }
 
@@ -236,6 +277,7 @@ class StreamServer(private val context: Context) {
         const val TAG = "ScreenStream"
         const val HOST = "0.0.0.0"
         const val MAX_CLIENTS = 5
+        const val MAX_AUDIO_CLIENTS = 5
         const val MAX_PORT_RETRIES = 10
         const val GRACE_MS = 500L
         const val TIMEOUT_MS = 2_000L

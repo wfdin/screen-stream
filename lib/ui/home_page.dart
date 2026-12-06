@@ -91,8 +91,27 @@ class _HomePageState extends ConsumerState<HomePage> with WidgetsBindingObserver
     final controller = ref.read(screenStreamControllerProvider);
     final notificationGranted = await _ensureNotificationPermission();
     await _maybeBatteryHint(controller);
+
+    var effectiveConfig = config;
+    if (config.audioEnabled) {
+      final mic = await Permission.microphone.status;
+      if (!mic.isGranted) {
+        final requested = await Permission.microphone.request();
+        if (!requested.isGranted) {
+          effectiveConfig = config.copyWith(audioEnabled: false);
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Izin mikrofon ditolak; streaming video saja.'),
+              ),
+            );
+          }
+        }
+      }
+    }
+
     try {
-      await controller.start(config);
+      await controller.start(effectiveConfig);
     } on StreamException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -180,7 +199,8 @@ class _HomePageState extends ConsumerState<HomePage> with WidgetsBindingObserver
             ),
             const SizedBox(height: 8),
             Text(
-              'Client: ${state.clients}   Durasi: $uptime   Port: ${state.port}',
+              'Client: ${state.clients}   Durasi: $uptime   Port: ${state.port}'
+              '${state.audioEnabled ? '   · Audio aktif' : ''}',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             if (state.error != null) ...[

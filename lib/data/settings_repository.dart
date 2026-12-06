@@ -29,6 +29,7 @@ class SettingsRepository {
   static const _accessCode = 'accessCode';
   static const _continueAfterTaskRemoved = 'continueAfterTaskRemoved';
   static const _batteryHintShown = 'batteryHintShown';
+  static const _audioEnabled = 'audioEnabled';
 
   Future<SharedPreferences> get _store async =>
       _prefs ??= await SharedPreferences.getInstance();
@@ -49,6 +50,7 @@ class SettingsRepository {
       accessCode: code,
       continueAfterTaskRemoved:
           prefs.getBool(_continueAfterTaskRemoved) ?? false,
+      audioEnabled: prefs.getBool(_audioEnabled) ?? false,
     );
   }
 
@@ -64,6 +66,7 @@ class SettingsRepository {
       _continueAfterTaskRemoved,
       config.continueAfterTaskRemoved,
     );
+    await prefs.setBool(_audioEnabled, config.audioEnabled);
   }
 
   String generateAccessCode() =>

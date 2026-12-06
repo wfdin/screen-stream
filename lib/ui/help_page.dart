@@ -24,7 +24,10 @@ class HelpPage extends ConsumerWidget {
               'Chrome/Firefox/Safari, atau di VLC lewat alamat '
               '/stream.mjpeg.\n'
               '4. Jika kode akses aktif, sertakan ?t=KODE seperti pada URL '
-              'yang ditampilkan.',
+              'yang ditampilkan.\n'
+              '5. Jika ingin suara, aktifkan toggle "Audio internal" di '
+              'Pengaturan, berikan izin mikrofon/RECORD_AUDIO, lalu tekan '
+              '"Aktifkan Suara" di halaman viewer.',
             ),
             _section(
               'Agar tetap jalan di background',
@@ -58,6 +61,9 @@ class HelpPage extends ConsumerWidget {
               'while charging” di Developer Options atau jaga layar tetap menyala.\n'
               '• Aplikasi dengan FLAG_SECURE (perbankan, DRM) tampil hitam — '
               'ini batasan Android.\n'
+              '• Audio internal (Android 10+) hanya menangkap aplikasi yang '
+              'mengizinkan playback capture; konten DRM/FLAG_SECURE tetap '
+              'senyap. Butuh izin RECORD_AUDIO.\n'
               '• Hanya LAN; router yang mengaktifkan client/AP isolation '
               'mencegah perangkat saling mengakses.\n'
               '• HTTP tidak terenkripsi; gunakan hanya di jaringan tepercaya.',

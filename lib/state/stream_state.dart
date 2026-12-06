@@ -29,6 +29,8 @@ class StreamState {
     this.clients = 0,
     this.startedAtMs,
     this.error,
+    this.audioEnabled = false,
+    this.audioClients = 0,
   });
 
   final StreamStatus status;
@@ -40,6 +42,8 @@ class StreamState {
   final int clients;
   final int? startedAtMs;
   final String? error;
+  final bool audioEnabled;
+  final int audioClients;
 
   bool get isStreaming => status == StreamStatus.streaming;
 
@@ -56,6 +60,8 @@ class StreamState {
       clients: (map['clients'] as num?)?.toInt() ?? 0,
       startedAtMs: (map['startedAtMs'] as num?)?.toInt(),
       error: map['error'] as String?,
+      audioEnabled: map['audioEnabled'] == true,
+      audioClients: (map['audioClients'] as num?)?.toInt() ?? 0,
     );
   }
 }

@@ -7,6 +7,7 @@ class StreamConfig {
     this.accessCodeEnabled = true,
     this.accessCode = '482913',
     this.continueAfterTaskRemoved = false,
+    this.audioEnabled = false,
   });
 
   final int port;
@@ -16,6 +17,7 @@ class StreamConfig {
   final bool accessCodeEnabled;
   final String accessCode;
   final bool continueAfterTaskRemoved;
+  final bool audioEnabled;
 
   Map<String, Object> toMap() => {
         'port': port,
@@ -25,6 +27,7 @@ class StreamConfig {
         'accessCodeEnabled': accessCodeEnabled,
         'accessCode': accessCode,
         'continueAfterTaskRemoved': continueAfterTaskRemoved,
+        'audioEnabled': audioEnabled,
       };
 
   StreamConfig copyWith({
@@ -35,6 +38,7 @@ class StreamConfig {
     bool? accessCodeEnabled,
     String? accessCode,
     bool? continueAfterTaskRemoved,
+    bool? audioEnabled,
   }) {
     return StreamConfig(
       port: port ?? this.port,
@@ -45,6 +49,7 @@ class StreamConfig {
       accessCode: accessCode ?? this.accessCode,
       continueAfterTaskRemoved:
           continueAfterTaskRemoved ?? this.continueAfterTaskRemoved,
+      audioEnabled: audioEnabled ?? this.audioEnabled,
     );
   }
 }
