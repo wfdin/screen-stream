@@ -31,7 +31,7 @@ menguji dengan HP Android nyata + laptop di Wi-Fi yang sama.
 | T12 | Start/Stop 20× | Tanpa kebocoran thread/memori/port | ☐ |
 | T13 | Layar dikunci lalu dibuka | Perilaku terdokumentasi, pulih atau berhenti bersih | ☐ |
 | T14 | Android 14+: pilih *Entire screen*, pindah aplikasi | Layar penuh tetap tertangkap | ☐ |
-| A1 | Aktifkan audio internal + buka viewer + tekan *Aktifkan Suara* | Suara aplikasi lain terdengar di browser | ☐ |
+| A1 | Aktifkan audio internal + buka viewer + tekan *Aktifkan Suara* | Suara aplikasi lain terdengar di browser | ✅ V2207 (v1.1.0+4) |
 | A2 | Audio aktif, tanpa token | WebSocket `/audio` ditutup (`policy violation`) | ☐ |
 | A3 | Audio dimatikan dari Pengaturan saat streaming | Suara berhenti, video tetap live | ☐ |
 
