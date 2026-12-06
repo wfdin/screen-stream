@@ -25,9 +25,10 @@ class HelpPage extends ConsumerWidget {
               '/stream.mjpeg.\n'
               '4. Jika kode akses aktif, sertakan ?t=KODE seperti pada URL '
               'yang ditampilkan.\n'
-              '5. Jika ingin suara, aktifkan toggle "Audio internal" di '
-              'Pengaturan, berikan izin mikrofon/RECORD_AUDIO, lalu tekan '
-              '"Aktifkan Suara" di halaman viewer.',
+              '5. Suara aktif secara default. Jika tidak ingin suara, matikan '
+              'toggle "Audio internal" di Pengaturan. Berikan izin '
+              'mikrofon/RECORD_AUDIO saat diminta, lalu tekan "Aktifkan Suara" '
+              'di halaman viewer.',
             ),
             _section(
               'Agar tetap jalan di background',

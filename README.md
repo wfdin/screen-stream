@@ -19,7 +19,7 @@ aplikasi, menekan Home, atau membuka Recents.
 - Foreground service + notifikasi persisten dengan aksi **Stop**; WakeLock &
   WifiLock; penanganan rotasi, pergantian jaringan, dan penghentian proyeksi
   oleh sistem.
-- **Audio internal (opsional, default mati):** `AudioPlaybackCapture` (Android 10+)
+- **Audio internal (default aktif, bisa dimatikan):** `AudioPlaybackCapture` (Android 10+)
   direkam lewat consent yang sama dan dikirim sebagai PCM 24 kHz mono ke browser
   lewat WebSocket `/audio`; viewer memakai Web Audio API. Tombol *Aktifkan Suara*
   di viewer diperlukan karena browser melarang autoplay tanpa interaksi.

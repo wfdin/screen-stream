@@ -172,7 +172,7 @@ class ChannelBridge(
             accessCodeEnabled = boolAt("accessCodeEnabled", true),
             accessCode = args["accessCode"] as? String ?: "482913",
             continueAfterTaskRemoved = boolAt("continueAfterTaskRemoved", false),
-            audioEnabled = boolAt("audioEnabled", false),
+            audioEnabled = boolAt("audioEnabled", true),
         )
     }
 

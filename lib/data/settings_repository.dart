@@ -29,7 +29,9 @@ class SettingsRepository {
   static const _accessCode = 'accessCode';
   static const _continueAfterTaskRemoved = 'continueAfterTaskRemoved';
   static const _batteryHintShown = 'batteryHintShown';
-  static const _audioEnabled = 'audioEnabled';
+  // Kunci baru: versi sebelumnya menyimpan `false` sebagai default.
+  // Dengan kunci ini, install lama otomatis ikut default aktif.
+  static const _audioEnabled = 'audioEnabledV2';
 
   Future<SharedPreferences> get _store async =>
       _prefs ??= await SharedPreferences.getInstance();
@@ -50,7 +52,7 @@ class SettingsRepository {
       accessCode: code,
       continueAfterTaskRemoved:
           prefs.getBool(_continueAfterTaskRemoved) ?? false,
-      audioEnabled: prefs.getBool(_audioEnabled) ?? false,
+      audioEnabled: prefs.getBool(_audioEnabled) ?? true,
     );
   }
 

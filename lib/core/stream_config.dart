@@ -7,7 +7,7 @@ class StreamConfig {
     this.accessCodeEnabled = true,
     this.accessCode = '482913',
     this.continueAfterTaskRemoved = false,
-    this.audioEnabled = false,
+    this.audioEnabled = true,
   });
 
   final int port;
