@@ -89,7 +89,8 @@
   let audioCtx = null;
   let audioWs = null;
   let audioProc = null;
-  const pcmRing = new Float32Array(24000 * 2); // buffer ~2 detik
+  let audioGestureHandler = null;
+  const pcmRing = new Float32Array(24000 * 3); // buffer ~3 detik
   let pcmWrite = 0;
   let pcmRead = 0;
   const audioBtn = document.getElementById('audioBtn');
@@ -103,48 +104,103 @@
     }
   }
 
+  function clearGestureHandler() {
+    if (!audioGestureHandler) return;
+    document.removeEventListener('pointerdown', audioGestureHandler, true);
+    document.removeEventListener('keydown', audioGestureHandler, true);
+    audioGestureHandler = null;
+  }
+
+  function ensureAudio() {
+    if (audioWs) return;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new Ctx({ sampleRate: 24000 });
+    audioProc = audioCtx.createScriptProcessor(4096, 0, 1);
+    audioProc.onaudioprocess = function (e) {
+      const out = e.outputBuffer.getChannelData(0);
+      for (let i = 0; i < out.length; i++) {
+        if (pcmRead !== pcmWrite) {
+          out[i] = pcmRing[pcmRead];
+          pcmRead = (pcmRead + 1) % pcmRing.length;
+        } else {
+          out[i] = 0; // underrun: diam, bukan bunyi berisik
+        }
+      }
+    };
+    audioProc.connect(audioCtx.destination);
+
+    const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    audioWs = new WebSocket(proto + '//' + location.host + '/audio?' + suffix);
+    audioWs.binaryType = 'arraybuffer';
+    audioWs.onmessage = function (ev) {
+      if (typeof ev.data === 'string') return; // frame konfigurasi
+      pushPcm(new Uint8Array(ev.data));
+    };
+    audioWs.onclose = function () { if (audioWs) stopAudio(); };
+    audioWs.onerror = function () { if (audioWs) stopAudio(); };
+  }
+
   function stopAudio() {
-    if (audioWs) { audioWs.close(); audioWs = null; }
-    if (audioProc) { audioProc.disconnect(); audioProc.onaudioprocess = null; audioProc = null; }
-    if (audioCtx) { audioCtx.close(); audioCtx = null; }
+    clearGestureHandler();
+    if (audioWs) {
+      const ws = audioWs;
+      audioWs = null;
+      ws.close();
+    }
+    if (audioProc) {
+      audioProc.disconnect();
+      audioProc.onaudioprocess = null;
+      audioProc = null;
+    }
+    if (audioCtx) {
+      audioCtx.close();
+      audioCtx = null;
+    }
     audioBtn.textContent = 'Aktifkan Suara';
   }
 
-  audioBtn.addEventListener('click', async function () {
-    if (audioWs) { stopAudio(); return; }
+  async function resumeAudio() {
     try {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      audioCtx = new Ctx({ sampleRate: 24000 });
-      await audioCtx.resume();
-      audioProc = audioCtx.createScriptProcessor(4096, 0, 1);
-      audioProc.onaudioprocess = function (e) {
-        const out = e.outputBuffer.getChannelData(0);
-        for (let i = 0; i < out.length; i++) {
-          if (pcmRead !== pcmWrite) {
-            out[i] = pcmRing[pcmRead];
-            pcmRead = (pcmRead + 1) % pcmRing.length;
-          } else {
-            out[i] = 0; // underrun: diam, bukan bunyi berisik
-          }
-        }
-      };
-      audioProc.connect(audioCtx.destination);
-
-      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-      audioWs = new WebSocket(proto + '//' + location.host + '/audio?' + suffix);
-      audioWs.binaryType = 'arraybuffer';
-      audioWs.onmessage = function (ev) {
-        if (typeof ev.data === 'string') return; // frame konfigurasi
-        pushPcm(new Uint8Array(ev.data));
-      };
-      audioWs.onclose = stopAudio;
-      audioWs.onerror = stopAudio;
-      audioBtn.textContent = 'Matikan Suara';
+      ensureAudio();
+      if (audioCtx.state === 'suspended') await audioCtx.resume();
+      if (audioCtx.state === 'running') {
+        clearGestureHandler();
+        audioBtn.textContent = 'Matikan Suara';
+        return true;
+      }
     } catch (err) {
-      stopAudio();
       statusText.textContent = 'Audio gagal: ' + err.message;
     }
+    return false;
+  }
+
+  audioBtn.addEventListener('click', async function () {
+    if (audioWs && audioCtx && audioCtx.state === 'running') {
+      stopAudio();
+      return;
+    }
+    await resumeAudio();
   });
+
+  // Otomatis: siapkan koneksi & buffer PCM saat halaman dibuka.
+  // Jika browser mengizinkan autoplay, langsung bersuara. Jika tidak,
+  // suara aktif pada klik/tekan pertama di mana pun di halaman.
+  (async function initAudio() {
+    try {
+      ensureAudio();
+      if (audioCtx.state === 'running') {
+        audioBtn.textContent = 'Matikan Suara';
+        return;
+      }
+    } catch (err) {
+      statusText.textContent = 'Audio gagal: ' + err.message;
+      return;
+    }
+    audioBtn.textContent = 'Suara siap · klik di mana pun';
+    audioGestureHandler = async function () { await resumeAudio(); };
+    document.addEventListener('pointerdown', audioGestureHandler, true);
+    document.addEventListener('keydown', audioGestureHandler, true);
+  })();
 
   document.getElementById('fitBtn').addEventListener('click', function (e) {
     const fill = img.classList.toggle('fill');

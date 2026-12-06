@@ -27,8 +27,9 @@ class HelpPage extends ConsumerWidget {
               'yang ditampilkan.\n'
               '5. Suara aktif secara default. Jika tidak ingin suara, matikan '
               'toggle "Audio internal" di Pengaturan. Berikan izin '
-              'mikrofon/RECORD_AUDIO saat diminta, lalu tekan "Aktifkan Suara" '
-              'di halaman viewer.',
+              'mikrofon/RECORD_AUDIO saat diminta. Di halaman viewer suara '
+              'akan aktif otomatis; jika browser memblokir autoplay, klik di '
+              'mana pun pada halaman untuk mengaktifkannya.',
             ),
             _section(
               'Agar tetap jalan di background',

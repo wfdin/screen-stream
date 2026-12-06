@@ -21,8 +21,10 @@ aplikasi, menekan Home, atau membuka Recents.
   oleh sistem.
 - **Audio internal (default aktif, bisa dimatikan):** `AudioPlaybackCapture` (Android 10+)
   direkam lewat consent yang sama dan dikirim sebagai PCM 24 kHz mono ke browser
-  lewat WebSocket `/audio`; viewer memakai Web Audio API. Tombol *Aktifkan Suara*
-  di viewer diperlukan karena browser melarang autoplay tanpa interaksi.
+  lewat WebSocket `/audio`; viewer memakai Web Audio API. Viewer mencoba
+  autoplay saat dibuka; jika browser memblokirnya, suara langsung aktif pada
+  klik pertama di mana pun di halaman (tombol *Aktifkan Suara* tetap ada
+  sebagai fallback).
 - Halaman bantuan: panduan baterai per merek HP dan keterbatasan yang diketahui.
 
 ## Arsitektur singkat
