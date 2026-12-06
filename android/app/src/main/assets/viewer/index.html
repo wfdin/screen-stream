@@ -90,7 +90,7 @@
   let audioWs = null;
   let audioProc = null;
   let audioGestureHandler = null;
-  const pcmRing = new Float32Array(24000 * 3); // buffer ~3 detik
+  const pcmRing = new Float32Array(24000 / 2); // buffer ~0,5 detik (latensi rendah)
   let pcmWrite = 0;
   let pcmRead = 0;
   const audioBtn = document.getElementById('audioBtn');
@@ -115,7 +115,7 @@
     if (audioWs) return;
     const Ctx = window.AudioContext || window.webkitAudioContext;
     audioCtx = new Ctx({ sampleRate: 24000 });
-    audioProc = audioCtx.createScriptProcessor(4096, 0, 1);
+    audioProc = audioCtx.createScriptProcessor(2048, 0, 1);
     audioProc.onaudioprocess = function (e) {
       const out = e.outputBuffer.getChannelData(0);
       for (let i = 0; i < out.length; i++) {
@@ -134,6 +134,8 @@
     audioWs.binaryType = 'arraybuffer';
     audioWs.onmessage = function (ev) {
       if (typeof ev.data === 'string') return; // frame konfigurasi
+      // Jangan menumpuk audio lama saat AudioContext masih tertahan autoplay.
+      if (!audioCtx || audioCtx.state !== 'running') return;
       pushPcm(new Uint8Array(ev.data));
     };
     audioWs.onclose = function () { if (audioWs) stopAudio(); };
@@ -164,6 +166,8 @@
       ensureAudio();
       if (audioCtx.state === 'suspended') await audioCtx.resume();
       if (audioCtx.state === 'running') {
+        // Buang sisa antrean lama agar yang diputar adalah frame terbaru.
+        pcmRead = pcmWrite;
         clearGestureHandler();
         audioBtn.textContent = 'Matikan Suara';
         return true;

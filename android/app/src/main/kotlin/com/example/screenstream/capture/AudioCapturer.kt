@@ -57,7 +57,7 @@ class AudioCapturer(private val context: Context) {
 
             val record = AudioRecord.Builder()
                 .setAudioFormat(format)
-                .setBufferSizeInBytes(maxOf(minBuffer, FRAME_BYTES * 4))
+                .setBufferSizeInBytes(maxOf(minBuffer, FRAME_BYTES * 2))
                 .setAudioPlaybackCaptureConfig(captureConfig)
                 .build()
             if (record.state != AudioRecord.STATE_INITIALIZED) {
